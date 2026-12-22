@@ -121,6 +121,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:44px}
 .fb.ok{color:var(--blue)}.fb.ko{color:var(--red)}
 .ans{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
 .ans button{background:var(--card);font-size:32px;font-weight:800;min-height:72px;border:2px solid var(--line)}
+.ans.many{grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}.ans.many button{font-size:26px;min-height:56px}
 .ans button.good{background:var(--blue);color:#fff;border-color:var(--blue)}
 .ans button.bad{background:var(--red);color:#fff;border-color:var(--red)}
 .key{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
@@ -169,7 +170,7 @@ GROUPS.forEach((g,gi)=>{learned=learned.concat(g);const pool=[...learned];
  if(gi>=2&&gi<=12)add('word','Premiers mots');});
 [['rx','Lire des messages',MS],['tx','Écrire des messages',MS],['rx','Messages plus longs',ML],['tx','Grande transmission',ML]].forEach(([t,name,msgs])=>LV.push({t,name,msgs,nw:Object.keys(M),pool:Object.keys(M),gi:GROUPS.length}));
 LV.push({t:'mix',name:'Grand défi final',nw:Object.keys(M),pool:Object.keys(M),gi:GROUPS.length+1});
-LV.forEach((l,i)=>{l.idx=i;l.wpm=Math.min(14+Math.floor(i/4),28);l.fw=Math.max(1,3-i*0.05);l.keyer=l.gi>=4;l.nOpt=i<10?4:6;
+LV.forEach((l,i)=>{l.idx=i;l.wpm=Math.min(14+Math.floor(i/4),28);l.fw=Math.max(1,3-i*0.05);l.keyer=l.gi>=4;
  if(l.msgs){l.wpm=l.msgs===MS?18:20;l.fw=l.msgs===MS?2:1.5}});
 const KEYER_LV=LV.find(l=>l.keyer).idx;
 
@@ -192,7 +193,6 @@ const BADGES=[
 
 const $=id=>document.getElementById(id);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const codeHTML=p=>[...p].map(c=>c==='.'?'<i class="d"></i>':c==='-'?'<i class="h"></i>':'<i style="display:inline-block;width:'+(c==='/'?'1.4em':'.5em')+'"></i>').join('');
 const dayStr=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 const stars=n=>'★'.repeat(n)+'<span class="o">'+'★'.repeat(3-n)+'</span>';
@@ -234,6 +234,8 @@ function toneOn(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioConte
 function toneOff(){$('lamp')?.classList.remove('on');if(!tone)return;const {o,g}=tone,t=ctx.currentTime;tone=null;
  g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.006);o.stop(t+.02);}
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+/* Boutons de réponse toujours au même endroit : lettres puis chiffres */
+const ORDER=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
 const pat=s=>[...s].map(c=>c===' '?'/':M[c]).join(' ').replace(/ \/ /g,'/');
 
 /* ---- header & views ---- */
@@ -274,7 +276,7 @@ function survQ(){const L=G.L,r=Math.random(),ws=WORDS.filter(w=>[...w].every(c=>
  if(ws.length>3&&r>.82)return {type:'word',ans:pick(ws)};
  return {type:'hear',ans:pick(L.pool)};}
 function startSurv(){const pool=Object.keys(M).filter(knows);if(pool.length<4)return;
- const L={t:'surv',name:'Mode survie',pool,nw:pool,idx:Object.keys(P.best).length,wpm:14,fw:2.5,keyer:knows('R'),nOpt:Math.min(6,pool.length)};
+ const L={t:'surv',name:'Mode survie',pool,nw:pool,idx:Object.keys(P.best).length,wpm:14,fw:2.5,keyer:knows('R')};
  G={L,surv:true,lives:3,qs:[],k:0,ok:0,pts:0,streak:0,max:0};G.qs.push(survQ());
  $('pName').textContent='Mode survie';$('pPts').textContent='0';$('pBar').style.width='0';$('play').hidden=false;showQ();}
 function intro(){const L=G.L;
@@ -286,8 +288,8 @@ function showQ(){const q=G.qs[G.k],L=G.L;G.replay=0;G.done=false;G.typed='';G.co
  const comboTxt=G.streak>1?'Combo ×'+(1+Math.min(G.streak,10)*.1).toFixed(1)+' · '+G.streak+' d’affilée':'';
  let mid=G.surv?`<div class="lives" aria-label="${G.lives} vies">${'●'.repeat(G.lives)}<span class="o">${'●'.repeat(3-G.lives)}</span> &nbsp;<small style="color:var(--soft);letter-spacing:0;font-size:14px">${L.wpm} mots/min</small></div>`:'',bottom='';
  if(q.type==='see'){mid+=`<div class="prompt code">${codeHTML(M[q.ans])}</div>`}
- if(q.type==='see'||q.type==='hear'){const n=Math.min(L.pool.length,L.nOpt);const opts=shuffle([q.ans,...shuffle(L.pool.filter(c=>c!==q.ans)).slice(0,n-1)]);
-  bottom=`<div class="ans">${opts.map(c=>`<button data-c="${c}">${c}</button>`).join('')}</div><div class="row"><button class="btn alt" id="rep">Réécouter</button></div>`}
+ if(q.type==='see'||q.type==='hear'){const opts=ORDER.filter(c=>L.pool.includes(c));
+  bottom=`<div class="ans${opts.length>12?' many':''}">${opts.map(c=>`<button data-c="${c}">${c}</button>`).join('')}</div><div class="row"><button class="btn alt" id="rep">Réécouter</button></div>`}
  if(q.type==='send'&&L.keyer){mid+=`<div class="prompt">${q.ans}</div><div class="typed" id="typed"></div>`;bottom=`${L.idx===KEYER_LV&&G.k<3?'<p class="hint"><b>Nouveau : le vrai manipulateur !</b></p>':''}<button class="kk" id="kk">Appui court = point · appui long = trait</button><p class="hint">Sur ordinateur : maintiens la barre d’espace.</p><div class="row"><button class="btn alt" id="del">Effacer</button><button class="btn" id="snd">Envoyer</button></div>`}
  else if(q.type==='send'){mid+=`<div class="prompt">${q.ans}</div><div class="typed" id="typed"></div>`;bottom=`<div class="key"><button id="kd" aria-label="Point"><i class="d"></i></button><button id="kh" aria-label="Trait"><i class="h"></i></button></div><div class="row"><button class="btn alt" id="del">Effacer</button><button class="btn" id="snd">Envoyer</button></div>`}
  if(q.type==='tx'){G.pos=0;G.errs=0;mid+=`<div class="msg" id="msg"></div><div class="typed" id="typed"></div>`;bottom=`<button class="kk" id="kk">Appui court = point · appui long = trait</button><p class="hint">Une petite pause passe à la lettre suivante. Sur ordinateur : maintiens la barre d’espace.</p><div class="row"><button class="btn alt" id="del">Effacer</button><button class="btn alt" id="hlp">Aide</button></div>`}
@@ -313,7 +315,7 @@ function showQ(){const q=G.qs[G.k],L=G.L;G.replay=0;G.done=false;G.typed='';G.co
 function answer(a,btn){if(G.done)return;G.done=true;const q=G.qs[G.k],L=G.L,ok=a===q.ans;
  const s=Math.max(0,(performance.now()-G.t0)/1000),fb=$('fb');
  if(ok){G.streak++;G.ok++;G.max=Math.max(G.max,G.streak);
-  const allow=q.type==='word'?3+q.ans.length*.5:q.type==='tx'?q.ans.length*2.5:q.type==='send'?3:1.2,bonus=G.replay?0:Math.max(0,Math.round(10-(s-allow)*3));
+  const allow=q.type==='word'?3+q.ans.length*.5:q.type==='tx'?q.ans.length*2.5:q.type==='send'?3:1.2+L.pool.length*.05,bonus=G.replay?0:Math.max(0,Math.round(10-(s-allow)*3));
   const mult=1+Math.min(G.streak-1,10)*.1,p=Math.round((10+L.idx+Math.min(bonus,10))*mult);G.pts+=p;
   fb.className='fb ok';fb.textContent='+'+p+(bonus>=8?' · éclair !':bonus>0?' · rapide':'');btn&&btn.classList.add('good');}
  else{G.streak=0;if(G.surv)G.lives--;fb.className='fb ko';fb.innerHTML='Raté — c’était '+q.ans+' &nbsp;<span style="color:var(--blue)">'+codeHTML(q.ans.length>1?pat(q.ans):M[q.ans])+'</span>';
