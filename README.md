@@ -1,6 +1,6 @@
 # Académie du morse
 
-Petit jeu pour apprendre le code morse : niveaux, points, combos, étoiles, rangs, succès, manipulateur et mode survie.
+Petit jeu pour apprendre le code morse : niveaux, points, combos, étoiles, rangs, succès, manipulateur, vrais messages à lire et à émettre, et mode survie.
 
 Un seul fichier HTML, aucune dépendance. La progression est enregistrée dans le navigateur (localStorage, avec une copie dans un cookie d'un an) et survit aux rafraîchissements et à la fermeture du navigateur.
 
