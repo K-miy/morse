@@ -1,6 +1,6 @@
 // Met le jeu en cache pour qu'il marche hors ligne.
 // Change le numéro de version à chaque mise à jour de index.html.
-const CACHE = 'morse-v3';
+const CACHE = 'morse-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

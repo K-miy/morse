@@ -211,6 +211,12 @@ function knows(c){const gi=GROUPS.findIndex(g=>g.includes(c));return LV.filter(x
 
 /* ---- audio ---- */
 let ctx,cur=null,timers=[];
+/* iPad/iPhone : l'audio doit être démarré pendant un toucher (le son des questions part plus tard, dans un setTimeout),
+   et le type « playback » le fait jouer même en mode silencieux */
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback';
+ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='running')return;ctx.resume();
+ const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0)}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,unlock,true));
 function stop(){timers.forEach(clearTimeout);timers=[];$('lamp')?.classList.remove('on');if(cur){try{cur.stop()}catch(e){}cur=null}}
 function play(text,wpm=18,fw=1.5){
  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){return 0}
